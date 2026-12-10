@@ -1,0 +1,16 @@
+{
+  "heelo": {
+    "name": "heelo",
+    "email": "abhaydixith1@gmail.com",
+    "role": "user",
+    "salt": "d59303249170cfe80a47ba780767097e",
+    "hash": "2fbb0951826743ee1e908fca9b55f04a17a7d8d028d1f834083e1968c29a147e"
+  },
+  "hell": {
+    "name": "hell",
+    "email": "abhaydixith5@gmail.com",
+    "role": "owner",
+    "salt": "46936d4b268ece10f47a2cd298278c18",
+    "hash": "4ad3c99b4e13f6bd50dd7b16d2e260ff1f18c99cdc3bce0adeb193424d447caf"
+  }
+}
