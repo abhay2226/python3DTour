@@ -1,0 +1,11 @@
+.env
+.env.*
+*.sqlite
+*.sqlite3
+*.py[cod]
+**/__pycache__/
+**/data/
+**/uploads/
+**/.streamlit/secrets.toml
+python3DTour/
+3DRoom/python3DTour/
