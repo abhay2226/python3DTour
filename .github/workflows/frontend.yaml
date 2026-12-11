@@ -4,12 +4,13 @@ on:
   push:
     branches: ["main"]
     paths:
-      - 'frontend/**'
-      - '.github/workflows/frontend.yaml'
+      - "frontend/**"
+      - ".github/workflows/frontend.yaml"
   pull_request:
     branches: ["main"]
     paths:
-      - 'frontend/**'
+      - "frontend/**"
+      - ".github/workflows/frontend.yaml"
 
 permissions:
   contents: read
@@ -17,24 +18,21 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./frontend
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
+          python-version: "3.13"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Check app compiles
-        run: python -m py_compile app.py
+      - name: Check frontend compiles
+        run: python -m py_compile app.py frontend/*.py
 
   deploy:
     needs: build
@@ -51,5 +49,5 @@ jobs:
           script: |
             cd /opt/app.py
             git pull origin main
-            pip install -r frontend/requirements.txt
+            pip install -r requirements.txt
             pm2 restart 3DRoomTour
