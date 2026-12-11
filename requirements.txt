@@ -1,0 +1,6 @@
+streamlit
+open-cv-python-headless
+pillow
+numpy
+fpdf2
+pandas
