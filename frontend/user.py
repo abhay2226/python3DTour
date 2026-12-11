@@ -11,7 +11,12 @@ from backend.magic_links import (
 )
 from backend.storage import load_properties, property_lookup, row_for, list_uploads
 from frontend.session import logout, require_role
-from frontend.Components import paginate, render_sidebar_identity, render_upload
+from frontend.Components import (
+    paginate,
+    render_property_status,
+    render_sidebar_identity,
+    render_upload,
+)
 
 
 def page_user_listings(auth):
@@ -37,6 +42,7 @@ def page_user_listings(auth):
         )
 
         with st.expander(label):
+            render_property_status(row["Status"])
             access_status = get_property_access_status(
                 auth["username"], row["ID"]
             )

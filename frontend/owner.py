@@ -5,7 +5,7 @@ import streamlit as st
 from PIL import Image
 
 from backend.auth import mask_email
-from backend.config import ROLE_OWNER
+from backend.config import PROPERTY_STATUSES, ROLE_OWNER
 from backend.magic_links import (
     MagicLinkError,
     approve_property_access_request,
@@ -21,10 +21,16 @@ from backend.storage import (
     row_for,
     save_upload,
     list_uploads,
+    update_property_status,
 )
 from backend.media import create_blueprint, create_3d_depth_view
 from frontend.session import logout, require_role
-from frontend.Components import paginate, render_sidebar_identity, render_upload
+from frontend.Components import (
+    paginate,
+    render_property_status,
+    render_sidebar_identity,
+    render_upload,
+)
 
 
 def render_owner_page(auth):
@@ -193,7 +199,7 @@ def page_owner_add_property(auth):
 
         status = st.selectbox(
             "Status",
-            ["Available", "Reserved", "Sold"],
+            PROPERTY_STATUSES,
         )
 
         submitted = st.form_submit_button("Add Property")
@@ -233,6 +239,38 @@ def page_owner_add_property(auth):
             my_props.drop(columns=["Owner"]),
             use_container_width=True,
         )
+
+        st.subheader("Update Property Status")
+        for _, property_row in my_props.iterrows():
+            prop_id = str(property_row["ID"])
+            title = str(property_row["Title"])
+            current_status = (
+                property_row["Status"]
+                if property_row["Status"] in PROPERTY_STATUSES
+                else None
+            )
+
+            with st.container(border=True):
+                st.markdown(f"**{prop_id}: {title}**")
+                st.caption("Current status")
+                render_property_status(current_status)
+                status_columns = st.columns(len(PROPERTY_STATUSES))
+                for column, status in zip(status_columns, PROPERTY_STATUSES):
+                    if column.button(
+                        status,
+                        key=f"property_status_{prop_id}_{status}",
+                        type="primary" if status == current_status else "secondary",
+                        disabled=status == current_status,
+                        use_container_width=True,
+                    ):
+                        try:
+                            update_property_status(
+                                auth["username"], prop_id, status
+                            )
+                        except ValueError as exc:
+                            st.error(str(exc))
+                        else:
+                            st.rerun()
 
 
 def page_owner_upload(auth):

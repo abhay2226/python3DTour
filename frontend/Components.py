@@ -13,6 +13,21 @@ def render_sidebar_identity(auth, role_label):
     st.sidebar.divider()
 
 
+def render_property_status(status):
+    styles = {
+        "Available": ("status-available", "Available"),
+        "Reserved": ("status-reserved", "Reserved"),
+        "Sold": ("status-sold", "Property sold"),
+    }
+    css_class, label = styles.get(
+        str(status), ("status-unknown", "Status unavailable")
+    )
+    st.markdown(
+        f'<span class="property-status {css_class}">{label}</span>',
+        unsafe_allow_html=True,
+    )
+
+
 def paginate(items, key):
     if not items:
         return []

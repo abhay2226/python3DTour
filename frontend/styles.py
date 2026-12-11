@@ -199,6 +199,36 @@ div[data-testid="stFormSubmitButton"] > button:focus-visible {
     border-radius: 12px;
 }
 
+.property-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.status-available {
+    color: #176b70;
+    background: #e2f5f0;
+}
+
+.status-reserved {
+    color: #8a5b00;
+    background: #fff3d6;
+}
+
+.status-sold {
+    color: #a52e3b;
+    background: #fde8e9;
+}
+
+.status-unknown {
+    color: #475569;
+    background: #e9eef4;
+}
+
 [data-testid="stDataFrame"] {
     overflow: hidden;
     border: 1px solid var(--border);
