@@ -1,5 +1,5 @@
 streamlit
-open-cv-python-headless
+opencv-python-headless
 pillow
 numpy
 fpdf2

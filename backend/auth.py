@@ -207,11 +207,28 @@ def register_user(username, name, email, password, role):
 
 def send_email(to_addr, subject, body, attachment=None):
     try:
-        cfg = st.secrets["smtp"]
+        secrets_config = st.secrets["smtp"]
     except Exception:
+        secrets_config = {}
+
+    cfg = {
+        "host": os.environ.get("SMTP_HOST") or secrets_config.get("host"),
+        "port": os.environ.get("SMTP_PORT") or secrets_config.get("port", 587),
+        "username": os.environ.get("SMTP_USERNAME") or secrets_config.get("username"),
+        "password": os.environ.get("SMTP_PASSWORD") or secrets_config.get("password"),
+        "from_addr": os.environ.get("SMTP_FROM_ADDR")
+        or secrets_config.get("from_addr"),
+    }
+    missing_settings = [
+        setting
+        for setting in ("host", "username", "password", "from_addr")
+        if not cfg[setting]
+    ]
+    if missing_settings:
         raise EmailError(
-            "Email is not configured: add an [smtp] section to .streamlit/secrets.toml "
-            "(in the folder you run streamlit from) and restart the app."
+            "Email is not configured. Set SMTP_HOST, SMTP_USERNAME, "
+            "SMTP_PASSWORD, and SMTP_FROM_ADDR as environment variables, "
+            "or configure them in .streamlit/secrets.toml."
         )
 
     try:

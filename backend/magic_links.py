@@ -1,5 +1,6 @@
 import hashlib
 import ipaddress
+import os
 import secrets
 import sqlite3
 import time
@@ -65,6 +66,10 @@ def _connect() -> sqlite3.Connection:
 
 
 def get_public_app_url() -> str | None:
+    environment_url = os.environ.get("APP_PUBLIC_URL")
+    if environment_url:
+        return environment_url.strip() or None
+
     try:
         configured_url = st.secrets["app"]["public_url"]
     except Exception:

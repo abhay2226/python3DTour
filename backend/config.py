@@ -1,8 +1,10 @@
+import os
 import re
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
+DATA_DIR = Path(os.environ.get("DATA_DIR", BASE_DIR / "data")).expanduser()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_ROOT = DATA_DIR / "uploads"
 UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
 
