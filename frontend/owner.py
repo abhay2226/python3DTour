@@ -1,9 +1,12 @@
 
 from datetime import datetime
 
+import altair as alt
+import pandas as pd
 import streamlit as st
 from PIL import Image
 
+from backend.analytics import get_owner_analytics
 from backend.auth import mask_email
 from backend.config import PROPERTY_STATUSES, ROLE_OWNER
 from backend.magic_links import (
@@ -50,6 +53,7 @@ def render_owner_page(auth):
             "Upload & Generate",
             "My Uploaded Images",
             "Property Access Requests",
+            "Analytics",
         ],
         key="owner_menu",
     )
@@ -66,6 +70,234 @@ def render_owner_page(auth):
     elif page == "Property Access Requests":
         page_owner_property_access_requests(auth)
 
+    elif page == "Analytics":
+        page_owner_analytics(auth)
+
+
+def page_owner_analytics(auth):
+    require_role(ROLE_OWNER)
+    st.title("Property Analytics")
+    st.caption(
+        "See which listings attract attention and whether viewers request access. "
+        "A view is counted when a user opens a property's details."
+    )
+
+    analytics = get_owner_analytics(auth["username"])
+    metrics = [
+        ("Your properties", analytics["total_properties"], None),
+        ("Properties viewed", analytics["properties_viewed"], None),
+        ("Detail opens", analytics["total_detail_opens"], "Repeat opens are included."),
+        ("Unique viewers", analytics["unique_viewers"], "Counted across your listings."),
+        ("Requests after viewing", analytics["requests_after_view"], None),
+        (
+            "View-to-request rate",
+            f"{analytics['view_to_request_rate']:.1f}%",
+            "Based on unique viewer/property pairs.",
+        ),
+    ]
+    for start in range(0, len(metrics), 3):
+        metric_columns = st.columns(3)
+        for column, (label, value, help_text) in zip(
+            metric_columns, metrics[start : start + 3]
+        ):
+            with column:
+                with st.container(border=True):
+                    st.metric(label, value, help=help_text)
+
+    st.subheader("Your listings")
+    st.caption("The pie chart shows how your properties are distributed by status.")
+    property_status = pd.DataFrame(analytics["properties_by_status"])
+    status_columns = st.columns(2)
+
+    with status_columns[0]:
+        with st.container(border=True):
+            st.markdown("**Properties by status**")
+            if analytics["total_properties"]:
+                inventory_pie = (
+                    alt.Chart(property_status)
+                    .mark_arc(outerRadius=110)
+                    .encode(
+                        theta=alt.Theta("properties:Q", title="Properties"),
+                        color=alt.Color("status:N", title="Status"),
+                        tooltip=[
+                            alt.Tooltip("status:N", title="Status"),
+                            alt.Tooltip("properties:Q", title="Properties"),
+                        ],
+                    )
+                )
+                st.altair_chart(inventory_pie, use_container_width=True)
+            else:
+                st.info("Add a property to see the status breakdown.")
+
+    with status_columns[1]:
+        with st.container(border=True):
+            st.markdown("**Views by current status**")
+            if analytics["total_detail_opens"]:
+                view_status = pd.DataFrame(analytics["views_by_status"])
+                status_bar = (
+                    alt.Chart(view_status)
+                    .mark_bar()
+                    .encode(
+                        x=alt.X("detail_opens:Q", title="Detail opens"),
+                        y=alt.Y("status:N", sort="-x", title=None),
+                        tooltip=[
+                            alt.Tooltip("status:N", title="Status"),
+                            alt.Tooltip("detail_opens:Q", title="Detail opens"),
+                        ],
+                    )
+                )
+                st.altair_chart(status_bar, use_container_width=True)
+            else:
+                st.info("Views by status will appear after users open property details.")
+
+    st.divider()
+    st.subheader("Visitor activity")
+    st.caption(
+        "A detail open is counted only when a user clicks **View details** on a listing."
+    )
+    property_rows = analytics["by_property"]
+    property_data = pd.DataFrame(property_rows)
+
+    if analytics["total_detail_opens"]:
+        daily = pd.DataFrame(analytics["daily"]).set_index("date")
+        st.markdown("**Activity over time**")
+        st.line_chart(
+            daily[["detail_opens", "unique_properties", "unique_viewers"]]
+        )
+        st.caption(
+            "Daily detail opens include repeats; unique properties and viewers "
+            "are counted once per day."
+        )
+
+        property_data["property"] = (
+            property_data["property_id"] + ": " + property_data["title"]
+        )
+        property_column, price_column = st.columns(2)
+
+        with property_column:
+            with st.container(border=True):
+                st.markdown("**Detail opens by property**")
+                property_bar = (
+                    alt.Chart(property_data)
+                    .mark_bar()
+                    .encode(
+                        x=alt.X("detail_opens:Q", title="Detail opens"),
+                        y=alt.Y("property:N", sort="-x", title=None),
+                        tooltip=[
+                            alt.Tooltip("property:N", title="Property"),
+                            alt.Tooltip("detail_opens:Q", title="Detail opens"),
+                            alt.Tooltip("unique_viewers:Q", title="Unique viewers"),
+                            alt.Tooltip(
+                                "requests_after_view:Q",
+                                title="Requests after viewing",
+                            ),
+                        ],
+                    )
+                )
+                st.altair_chart(property_bar, use_container_width=True)
+
+        with price_column:
+            with st.container(border=True):
+                st.markdown("**Price and viewer interest**")
+                scatter_data = property_data.copy()
+                scatter_data["price_lakhs"] = pd.to_numeric(
+                    scatter_data["price_lakhs"], errors="coerce"
+                )
+                scatter_data = scatter_data.dropna(subset=["price_lakhs"])
+                if not scatter_data.empty:
+                    scatter = (
+                        alt.Chart(scatter_data)
+                        .mark_circle(size=100)
+                        .encode(
+                            x=alt.X("price_lakhs:Q", title="Price (Lakhs)"),
+                            y=alt.Y("detail_opens:Q", title="Detail opens"),
+                            color=alt.Color("status:N", title="Current status"),
+                            tooltip=[
+                                alt.Tooltip("property:N", title="Property"),
+                                alt.Tooltip(
+                                    "price_lakhs:Q", title="Price (Lakhs)"
+                                ),
+                                alt.Tooltip(
+                                    "detail_opens:Q", title="Detail opens"
+                                ),
+                                alt.Tooltip("status:N", title="Current status"),
+                            ],
+                        )
+                    )
+                    st.altair_chart(scatter, use_container_width=True)
+                else:
+                    st.info("There are no numeric property prices to compare.")
+    else:
+        st.info(
+            "No property details have been opened yet. When a user opens a "
+            "listing and clicks **View details**, activity will appear here."
+        )
+
+    st.divider()
+    st.subheader("Access request interest")
+    st.caption(
+        "This compares unique user/property pairs that opened details with those "
+        "that later requested access."
+    )
+    viewer_property_pairs = analytics["viewer_property_pairs"]
+    if viewer_property_pairs:
+        no_request_count = max(
+            0, viewer_property_pairs - analytics["requests_after_view"]
+        )
+        conversion_data = pd.DataFrame(
+            [
+                {
+                    "outcome": "Requested access",
+                    "count": analytics["requests_after_view"],
+                },
+                {"outcome": "No request yet", "count": no_request_count},
+            ]
+        )
+        conversion_pie = (
+            alt.Chart(conversion_data)
+            .mark_arc(innerRadius=65)
+            .encode(
+                theta=alt.Theta("count:Q", title="Viewer/property pairs"),
+                color=alt.Color("outcome:N", title="Outcome"),
+                tooltip=[
+                    alt.Tooltip("outcome:N", title="Outcome"),
+                    alt.Tooltip("count:Q", title="Viewer/property pairs"),
+                ],
+            )
+        )
+        st.altair_chart(conversion_pie, use_container_width=True)
+    else:
+        st.info("This chart will appear after users open property details.")
+
+    st.divider()
+    st.subheader("Detailed property metrics")
+    if property_rows:
+        table_data = property_data.rename(
+            columns={
+                "property_id": "Property ID",
+                "title": "Property",
+                "status": "Status",
+                "detail_opens": "Detail opens",
+                "unique_viewers": "Unique viewers",
+                "requests_after_view": "Requests after viewing",
+            }
+        )
+        st.dataframe(
+            table_data[
+                [
+                    "Property ID",
+                    "Property",
+                    "Status",
+                    "Detail opens",
+                    "Unique viewers",
+                    "Requests after viewing",
+                ]
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
+    else:
+        st.info("Add a property to see its detailed metrics.")
 
 def page_owner_property_access_requests(auth):
     require_role(ROLE_OWNER)

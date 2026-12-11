@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from backend.analytics import AnalyticsError, record_property_view
 from backend.config import ROLE_USER
 from backend.magic_links import (
     MagicLinkError,
@@ -31,6 +32,8 @@ def page_user_listings(auth):
 
     st.dataframe(props, use_container_width=True)
     st.divider()
+    selected_property_key = f"selected_property_details_{auth['username']}"
+    selected_property_id = st.session_state.get(selected_property_key)
 
     for _, row in props.iterrows():
         uploads = list_uploads(prop_id=row["ID"])
@@ -41,12 +44,38 @@ def page_user_listings(auth):
             f"{len(uploads)} upload(s)"
         )
 
-        with st.expander(label):
+        with st.expander(label, expanded=selected_property_id == row["ID"]):
+            if selected_property_id != row["ID"]:
+                if st.button(
+                    "View details",
+                    key=f"view_property_{auth['username']}_{row['ID']}",
+                ):
+                    try:
+                        record_property_view(auth["username"], row["ID"])
+                    except AnalyticsError as exc:
+                        st.error(str(exc))
+                    else:
+                        st.session_state[selected_property_key] = row["ID"]
+                        st.rerun()
+                continue
+
+            if st.button(
+                "Close details",
+                key=f"close_property_{auth['username']}_{row['ID']}",
+            ):
+                st.session_state.pop(selected_property_key, None)
+                st.rerun()
+
             render_property_status(row["Status"])
             access_status = get_property_access_status(
                 auth["username"], row["ID"]
             )
-            if access_status == "active":
+            property_is_sold = (
+                str(row["Status"]).strip().casefold() == "sold"
+            )
+            if property_is_sold:
+                st.info("This property has been sold. Its images are unavailable.")
+            elif has_property_access(auth["username"], row["ID"]):
                 if uploads:
                     for upload in uploads:
                         render_upload(

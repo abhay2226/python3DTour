@@ -10,6 +10,7 @@ USERS_FILE = DATA_DIR / "users.json"
 PROPERTIES_FILE = DATA_DIR / "properties.json"
 MAGIC_LINKS_DB = DATA_DIR / "magic_links.sqlite3"
 AUTH_SESSIONS_DB = DATA_DIR / "auth_sessions.sqlite3"
+ANALYTICS_DB = DATA_DIR / "analytics.sqlite3"
 
 ROLE_OWNER = "owner"
 ROLE_USER = "user"
@@ -24,4 +25,5 @@ OTP_MAX_ATTEMPTS = 5
 RESEND_COOLDOWN = 30
 
 PROPERTY_COLUMNS = ["ID", "Title", "Location", "Area (Sq.Ft)", "Price (Lakhs)", "Status", "Owner"]
+PROPERTY_STATUSES = ("Available", "Reserved", "Sold")
 PAGE_SIZE = 10

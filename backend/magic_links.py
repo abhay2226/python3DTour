@@ -17,6 +17,13 @@ class MagicLinkError(ValueError):
     pass
 
 
+def _property_is_sold(property_record: dict[str, object] | None) -> bool:
+    return bool(
+        property_record
+        and str(property_record.get("Status", "")).strip().casefold() == "sold"
+    )
+
+
 def _connect() -> sqlite3.Connection:
     MAGIC_LINKS_DB.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(MAGIC_LINKS_DB, timeout=10)
@@ -107,6 +114,8 @@ def create_property_access_request(username: str, prop_id: str) -> str:
     property_record = property_lookup().get(prop_id)
     if property_record is None:
         raise MagicLinkError("This property is no longer available.")
+    if _property_is_sold(property_record):
+        raise MagicLinkError("This property has been sold; access cannot be requested.")
     owner = get_user(property_record.get("Owner"))
     if owner is None or not owner.get("email"):
         raise MagicLinkError(
@@ -185,6 +194,9 @@ def get_property_access_status(username: str, prop_id: str) -> str | None:
 
 
 def has_property_access(username: str, prop_id: str) -> bool:
+    property_record = property_lookup().get(prop_id)
+    if property_record is None or _property_is_sold(property_record):
+        return False
     return get_property_access_status(username, prop_id) == "active"
 
 
@@ -242,6 +254,8 @@ def _issue_activation_link(
         property_record = property_lookup().get(request["prop_id"])
         if not property_record or property_record.get("Owner") != owner_username:
             raise MagicLinkError("You can only manage requests for your own properties.")
+        if _property_is_sold(property_record):
+            raise MagicLinkError("This property has been sold; access cannot be activated.")
         if request["status"] != expected_status:
             raise MagicLinkError("This access request has already changed.")
 
@@ -388,7 +402,7 @@ def get_access_activation(token: str) -> dict[str, str] | None:
         return None
 
     property_record = property_lookup().get(activation["prop_id"])
-    if property_record is None:
+    if property_record is None or _property_is_sold(property_record):
         return None
     return {
         "request_id": activation["request_id"],
@@ -432,6 +446,12 @@ def activate_property_access(token: str, username: str) -> str:
         ):
             raise MagicLinkError(
                 "Sign in with the account that requested this property access."
+            )
+
+        property_record = property_lookup().get(request["prop_id"])
+        if property_record is None or _property_is_sold(property_record):
+            raise MagicLinkError(
+                "This property has been sold; image access is unavailable."
             )
 
         connection.execute(

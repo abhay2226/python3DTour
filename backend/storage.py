@@ -5,7 +5,17 @@ import datetime
 import pandas as pd
 from PIL import Image
 
-from backend.config import PROPERTIES_FILE, PROPERTY_COLUMNS, UPLOAD_ROOT
+from backend.config import (
+    PROPERTIES_FILE,
+    PROPERTY_COLUMNS,
+    PROPERTY_STATUSES,
+    UPLOAD_ROOT,
+)
+
+
+def _write_properties(records):
+    PROPERTIES_FILE.parent.mkdir(parents=True, exist_ok=True)
+    PROPERTIES_FILE.write_text(json.dumps(records, indent=2))
 
 
 def load_properties():
@@ -17,6 +27,9 @@ def load_properties():
 
 
 def add_property(owner, title, location, area, price, status):
+    if status not in PROPERTY_STATUSES:
+        raise ValueError("Invalid property status.")
+
     df = load_properties()
     numbers = [
         int(pid.split("-")[1])
@@ -34,8 +47,26 @@ def add_property(owner, title, location, area, price, status):
         "Status": status,
         "Owner": owner,
     })
-    PROPERTIES_FILE.write_text(json.dumps(records, indent=2))
+    _write_properties(records)
     return new_id
+
+
+def update_property_status(owner, prop_id, status):
+    if status not in PROPERTY_STATUSES:
+        raise ValueError("Invalid property status.")
+
+    load_properties()
+    records = json.loads(PROPERTIES_FILE.read_text())
+    for property_record in records:
+        if property_record.get("ID") != prop_id:
+            continue
+        if property_record.get("Owner") != owner:
+            raise ValueError("You can only update your own properties.")
+        property_record["Status"] = status
+        _write_properties(records)
+        return
+
+    raise ValueError("Property not found.")
 
 
 def property_lookup():
