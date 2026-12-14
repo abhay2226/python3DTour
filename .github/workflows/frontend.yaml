@@ -32,11 +32,11 @@ jobs:
 
       - name: Install dependencies
         run: |
-          cd 3DRoom
+          cd "$GITHUB_WORKSPACE"
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Check frontend compiles
         run: |
-          cd 3DRoom
+          cd "$GITHUB_WORKSPACE"
           python -m py_compile app.py frontend/*.py
