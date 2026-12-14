@@ -1,8 +1,10 @@
+
 name: Backend CI and Azure Deployment
 
 on:
   push:
-    branches: ["main"]
+    branches:
+      - main
     paths:
       - "app.py"
       - "backend/**"
@@ -12,8 +14,10 @@ on:
       - "startup.sh"
       - ".github/workflows/backend.yaml"
       - ".github/workflows/frontend.yaml"
+
   pull_request:
-    branches: ["main"]
+    branches:
+      - main
     paths:
       - "app.py"
       - "backend/**"
@@ -23,41 +27,82 @@ on:
       - "startup.sh"
       - ".github/workflows/backend.yaml"
       - ".github/workflows/frontend.yaml"
+
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+
+  # =====================================
+  # JOB 1: BUILD AND TEST
+  # =====================================
+
   build:
+    name: Build and Test Python Application
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source code
+        uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
-      - name: Install dependencies
+      - name: Upgrade pip
         run: |
           python -m pip install --upgrade pip
+
+      - name: Install dependencies
+        run: |
           pip install -r requirements.txt
 
-      - name: Run tests
-        run: python -m unittest discover -s tests
+      - name: Run unit tests
+        run: |
+          python -m unittest discover -s tests
 
-      - name: Check app compiles
-        run: python -m py_compile app.py backend/*.py frontend/*.py
+      - name: Check Python compilation
+        run: |
+          python -m py_compile app.py backend/*.py frontend/*.py
+
+  # =====================================
+  # JOB 2: DEPLOY TO AZURE APP SERVICE
+  # =====================================
 
   deploy:
+    name: Deploy Backend to Azure
     needs: build
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Deploy complete app to Azure App Service
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Validate Azure deployment secrets
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_NEW_BACKEND_APP }}
+          AZURE_PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+        run: |
+          if [ -z "$AZURE_APP_NAME" ]; then
+            echo "ERROR: AZURE_NEW_BACKEND_APP secret is missing"
+            exit 1
+          fi
+
+          if [ -z "$AZURE_PUBLISH_PROFILE" ]; then
+            echo "ERROR: AZURE_WEBAPP_PUBLISH_PROFILE secret is missing"
+            exit 1
+          fi
+
+          echo "Azure deployment secrets are available."
+          echo "Target App Service: $AZURE_APP_NAME"
+
+      - name: Deploy application to Azure App Service
         uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ secrets.AZURE_NEW_BACKEND_APP }}
