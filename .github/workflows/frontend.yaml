@@ -1,4 +1,4 @@
-name: Frontend CI
+name: Frontend CI/CD
 
 on:
   push:
@@ -6,13 +6,16 @@ on:
     paths:
       - "app.py"
       - "frontend/**"
+      - "backend/**"
       - "requirements.txt"
       - ".github/workflows/frontend.yaml"
+
   pull_request:
     branches: ["main"]
     paths:
       - "app.py"
       - "frontend/**"
+      - "backend/**"
       - "requirements.txt"
       - ".github/workflows/frontend.yaml"
 
@@ -21,9 +24,12 @@ permissions:
 
 jobs:
   build:
+    name: Frontend CI
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -32,11 +38,29 @@ jobs:
 
       - name: Install dependencies
         run: |
-          cd "$GITHUB_WORKSPACE"
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Check frontend compiles
+      - name: Check Python syntax
         run: |
-          cd "$GITHUB_WORKSPACE"
-          python -m py_compile app.py frontend/*.py
+          python -m compileall -q app.py frontend backend
+
+      - name: Verify Streamlit
+        run: streamlit --version
+
+  deploy:
+    name: Frontend CD
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_NEW_BACKEND_APP }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: .
