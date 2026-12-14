@@ -36,7 +36,7 @@ permissions:
 jobs:
 
   # =====================================
-  # JOB 1: BUILD AND TEST
+  # JOB 1: BUILD AND TESTs
   # =====================================
 
   build:
