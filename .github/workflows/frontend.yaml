@@ -32,8 +32,11 @@ jobs:
 
       - name: Install dependencies
         run: |
+          cd 3DRoom
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Check frontend compiles
-        run: python -m py_compile app.py frontend/*.py
+        run: |
+          cd 3DRoom
+          python -m py_compile app.py frontend/*.py
