@@ -8,12 +8,10 @@ on:
     paths:
       - "app.py"
       - "backend/**"
-      - "frontend/**"
       - "tests/**"
       - "requirements.txt"
       - "startup.sh"
       - ".github/workflows/backend.yaml"
-      - ".github/workflows/frontend.yaml"
 
   pull_request:
     branches:
@@ -21,12 +19,10 @@ on:
     paths:
       - "app.py"
       - "backend/**"
-      - "frontend/**"
       - "tests/**"
       - "requirements.txt"
       - "startup.sh"
       - ".github/workflows/backend.yaml"
-      - ".github/workflows/frontend.yaml"
 
   workflow_dispatch:
 
@@ -77,6 +73,9 @@ jobs:
     needs: build
 
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    concurrency:
+      group: azure-app-service-deployment
+      cancel-in-progress: false
 
     runs-on: ubuntu-latest
 
