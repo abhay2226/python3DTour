@@ -1,5 +1,5 @@
 
-name: Backend CI and Azure Deployment
+name: Backend CI and CD
 
 on:
   push:
@@ -31,9 +31,6 @@ permissions:
 
 jobs:
 
-  # =====================================
-  # JOB 1: BUILD AND TESTs
-  # =====================================
 
   build:
     name: Build and Test Python Application
@@ -64,9 +61,7 @@ jobs:
         run: |
           python -m py_compile app.py backend/*.py frontend/*.py
 
-  # =====================================
-  # JOB 2: DEPLOY TO AZURE APP SERVICE
-  # =====================================
+
 
   deploy:
     name: Deploy Backend to Azure
